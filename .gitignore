@@ -39,9 +39,16 @@ yarn-error.*
 
 app-example
 
-# generated native folders
-/ios
-/android
+# native build output (project sources in ios/ and android/ are tracked)
+ios/Pods/
+ios/build/
+**/xcuserdata/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
 
 # accidental local Gradle download cache (not project wrapper)
 /wrapper

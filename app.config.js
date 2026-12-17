@@ -10,6 +10,10 @@ const appJson = require('./app.json');
 module.exports = {
   expo: {
     ...appJson.expo,
+    ios: {
+      ...appJson.expo.ios,
+      bundleIdentifier: 'com.bankkiosk.app',
+    },
     android: {
       ...appJson.expo.android,
       package: 'com.bankkiosk.app',
