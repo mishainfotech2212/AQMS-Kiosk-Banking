@@ -40,7 +40,6 @@ yarn-error.*
 app-example
 
 # generated native folders
-/ios
 /android
 
 # accidental local Gradle download cache (not project wrapper)
