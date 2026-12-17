@@ -11,6 +11,8 @@ export type KioskErrorKind =
 const NO_COUNTER_RE = /no counters configured/i;
 const NO_BRANCH_RE = /no branches/i;
 const MAINTENANCE_RE = /maintenance/i;
+const INVALID_CODE_RE = /invalid kiosk code|kiosk_code is required/i;
+const NETWORK_RE = /network request failed|failed to fetch|network error|internet connection|timeout/i;
 
 /** Classify API / validate failures for user-facing copy. */
 export function classifyKioskError(error: unknown, fallbackMessage?: string): KioskErrorKind {
@@ -20,6 +22,9 @@ export function classifyKioskError(error: unknown, fallbackMessage?: string): Ki
     }
     if (NO_COUNTER_RE.test(error.message)) {
       return 'no_counters';
+    }
+    if (INVALID_CODE_RE.test(error.message) || (error.status === 404 && /kiosk/i.test(error.message))) {
+      return 'invalid_code';
     }
   }
 
@@ -31,6 +36,10 @@ export function classifyKioskError(error: unknown, fallbackMessage?: string): Ki
   if (MAINTENANCE_RE.test(msg)) return 'maintenance';
   if (NO_COUNTER_RE.test(msg)) return 'no_counters';
   if (NO_BRANCH_RE.test(msg)) return 'no_branches';
+  if (INVALID_CODE_RE.test(msg)) return 'invalid_code';
+  if (!(error instanceof ApiError) && (error instanceof TypeError || NETWORK_RE.test(msg))) {
+    return 'network';
+  }
 
   return 'generic';
 }

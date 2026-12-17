@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { KioskHeader } from '@/components/kiosk/KioskHeader';
@@ -17,16 +17,31 @@ import { KioskColors } from '@/constants/kiosk-theme';
 import { KioskProvider, useKiosk } from '@/context/kiosk-context';
 
 function KioskScreens() {
-  const { step, ticketType } = useKiosk();
+  const { step, ticketType, setupHydrated, hasSavedSetup } = useKiosk();
   const isPriorityFlow = ticketType === 'priority';
-  const totalSteps = isPriorityFlow ? 8 : 7;
-  const showStepper = step >= 1 && step <= totalSteps;
+  // Kiosk code and branch are one-time setup, so the customer progress starts at 1.
+  const setupSteps = hasSavedSetup ? 2 : 0;
+  const totalSteps = (isPriorityFlow ? 8 : 7) - setupSteps;
+  const displayStep = step - setupSteps;
+  const showStepper = setupHydrated && displayStep >= 1 && displayStep <= totalSteps;
+
+  if (!setupHydrated) {
+    return (
+      <View style={styles.root}>
+        <StatusBar style="light" />
+        <KioskHeader />
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color={KioskColors.navy} />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
       <KioskHeader />
-      {showStepper ? <Stepper current={step} total={totalSteps} /> : null}
+      {showStepper ? <Stepper current={displayStep} total={totalSteps} /> : null}
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -71,6 +86,11 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scroll: {
     flexGrow: 1,

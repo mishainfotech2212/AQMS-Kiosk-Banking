@@ -16,6 +16,7 @@ import { KioskCard } from '@/components/kiosk/KioskCard';
 import { useKiosk } from '@/context/kiosk-context';
 import { KIOSK_COPY } from '@/constants/kiosk-i18n';
 import { KioskColors } from '@/constants/kiosk-theme';
+import { ApiError } from '@/services/api/client';
 import { isLiveApiEnabled } from '@/services/api/config';
 import { apiValidateKioskCode } from '@/services/api/kiosk-api';
 import {
@@ -82,13 +83,15 @@ export function StepWelcome() {
     } catch (e) {
       const kind = classifyKioskError(e);
       const raw = e instanceof Error ? e.message : null;
-      setError(
-        resolveKioskErrorMessage(
-          kind === 'generic' ? 'network' : kind,
-          errorCopy,
-          raw,
-        ),
-      );
+      const resolvedKind =
+        kind !== 'generic'
+          ? kind
+          : e instanceof ApiError && (e.status === 400 || e.status === 404)
+            ? 'invalid_code'
+            : e instanceof ApiError
+              ? 'generic'
+              : 'network';
+      setError(resolveKioskErrorMessage(resolvedKind, errorCopy, raw));
     } finally {
       setLoading(false);
     }

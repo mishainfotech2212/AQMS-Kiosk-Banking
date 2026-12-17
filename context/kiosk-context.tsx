@@ -1,6 +1,7 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { BRANCHES } from '@/constants/kiosk-theme';
+import { loadKioskSetup, saveKioskSetup } from '@/services/kiosk-setup-storage';
 import type {
   ApiBranch,
   ApiPriorityType,
@@ -38,6 +39,11 @@ interface KioskContextValue {
   goNext: () => void;
   goBack: () => void;
   resetFlow: () => void;
+  /** False until the saved kiosk code and branch have been read. */
+  setupHydrated: boolean;
+  /** True after kiosk code and branch were saved on this device. */
+  hasSavedSetup: boolean;
+  persistSetup: () => Promise<void>;
   kioskId: string;
   setKioskId: (v: string) => void;
   organization: KioskOrganization | null;
@@ -100,6 +106,8 @@ const INITIAL = {
 
 export function KioskProvider({ children }: { children: React.ReactNode }) {
   const [step, setStepState] = useState(1);
+  const [setupHydrated, setSetupHydrated] = useState(false);
+  const [hasSavedSetup, setHasSavedSetup] = useState(false);
   const [kioskId, setKioskId] = useState(INITIAL.kioskId);
   const [organization, setOrganization] = useState<KioskOrganization | null>(null);
   const [branch, setBranch] = useState<BranchId | null>(INITIAL.branch);
@@ -122,6 +130,26 @@ export function KioskProvider({ children }: { children: React.ReactNode }) {
   const [ticketDisplayServiceName, setTicketDisplayServiceName] = useState<string | null>(null);
   const [waitOverride, setWaitOverride] = useState<string | null>(null);
   const [estOverride, setEstOverride] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const saved = await loadKioskSetup();
+      if (!active) return;
+      if (saved) {
+        setKioskId(saved.kioskId);
+        setOrganization(saved.organization);
+        setBranchList(saved.branchList);
+        setBranch(saved.branchId);
+        setStepState(3);
+        setHasSavedSetup(true);
+      }
+      setSetupHydrated(true);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const refreshTicketMeta = useCallback(() => {
     setTicketNumber(randomTicket());
@@ -150,11 +178,13 @@ export function KioskProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resetFlow = useCallback(() => {
-    setStepState(1);
-    setKioskId(INITIAL.kioskId);
-    setOrganization(null);
-    setBranch(INITIAL.branch);
-    setBranchList([]);
+    setStepState(hasSavedSetup ? 3 : 1);
+    if (!hasSavedSetup) {
+      setKioskId(INITIAL.kioskId);
+      setOrganization(null);
+      setBranch(INITIAL.branch);
+      setBranchList([]);
+    }
     setLanguage(INITIAL.language);
     setServiceCategory(INITIAL.serviceCategory);
     setServiceName(INITIAL.serviceName);
@@ -173,12 +203,26 @@ export function KioskProvider({ children }: { children: React.ReactNode }) {
     setEstOverride(null);
     setTicketNumber(randomTicket());
     setTicketDate(formatTicketDate(new Date()));
-  }, []);
+  }, [hasSavedSetup]);
+
+  const persistSetup = useCallback(async () => {
+    if (!kioskId.trim() || !branch || !organization || branchList.length === 0) return;
+    await saveKioskSetup({
+      kioskId: kioskId.trim(),
+      organization,
+      branchList,
+      branchId: branch,
+    });
+    setHasSavedSetup(true);
+  }, [branch, branchList, kioskId, organization]);
 
   const setStep = useCallback((n: number) => setStepState(n), []);
 
   const goNext = useCallback(() => setStepState((s) => Math.min(s + 1, 9)), []);
-  const goBack = useCallback(() => setStepState((s) => Math.max(s - 1, 1)), []);
+  const goBack = useCallback(
+    () => setStepState((s) => Math.max(s - 1, hasSavedSetup ? 3 : 1)),
+    [hasSavedSetup],
+  );
 
   const branchLabel = useMemo(() => {
     const fromApi = branchList.find((b) => b.id === branch)?.name;
@@ -211,6 +255,9 @@ export function KioskProvider({ children }: { children: React.ReactNode }) {
       goNext,
       goBack,
       resetFlow,
+      setupHydrated,
+      hasSavedSetup,
+      persistSetup,
       kioskId,
       setKioskId,
       organization,
@@ -259,6 +306,9 @@ export function KioskProvider({ children }: { children: React.ReactNode }) {
       goNext,
       goBack,
       resetFlow,
+      setupHydrated,
+      hasSavedSetup,
+      persistSetup,
       kioskId,
       organization,
       branch,

@@ -12,7 +12,7 @@ import { KioskColors } from '@/constants/kiosk-theme';
 export function StepLanguage() {
   const { width } = useWindowDimensions();
   const narrow = width < 480;
-  const { language, setLanguage, goNext, goBack } = useKiosk();
+  const { language, setLanguage, goNext, goBack, hasSavedSetup } = useKiosk();
   const copy = KIOSK_COPY[language];
 
   return (
@@ -46,13 +46,15 @@ export function StepLanguage() {
       </View>
 
       <View style={[styles.footer, narrow && styles.footerStack]}>
-        <GrayButton
-          title={copy.common.back}
-          showBackArrow
-          onPress={goBack}
-          flex={narrow ? undefined : 1}
-          style={narrow ? styles.btnFull : undefined}
-        />
+        {hasSavedSetup ? null : (
+          <GrayButton
+            title={copy.common.back}
+            showBackArrow
+            onPress={goBack}
+            flex={narrow ? undefined : 1}
+            style={narrow ? styles.btnFull : undefined}
+          />
+        )}
         <GradientButton
           title={copy.common.continue}
           onPress={goNext}

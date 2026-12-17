@@ -13,7 +13,7 @@ export const KIOSK_COPY = {
       heading: 'Welcome to Banking Kiosk',
       subtitle: 'Enter your Kiosk Code',
       label: 'Enter Kiosk Code',
-      invalidKioskCode: 'Invalid kiosk code',
+      invalidKioskCode: 'This kiosk code is not valid. Please check it and try again.',
       networkError: 'Network error',
       noBranches:
         'No branches with counters are available. Ask an admin to add a counter first.',
@@ -101,7 +101,7 @@ export const KIOSK_COPY = {
       heading: 'बैंकिंग कियोस्क में आपका स्वागत है',
       subtitle: 'अपना कियोस्क कोड दर्ज करें',
       label: 'कियोस्क कोड दर्ज करें',
-      invalidKioskCode: 'कियोस्क कोड अमान्य है',
+      invalidKioskCode: 'यह कियोस्क कोड सही नहीं है। कृपया कोड जाँचकर फिर कोशिश करें।',
       networkError: 'नेटवर्क त्रुटि',
       noBranches:
         'काउंटर वाली कोई शाखा उपलब्ध नहीं है। पहले एडमिन से काउंटर जोड़वाएं।',

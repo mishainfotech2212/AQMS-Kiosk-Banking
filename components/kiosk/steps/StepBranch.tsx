@@ -13,9 +13,10 @@ import { KioskColors } from '@/constants/kiosk-theme';
 export function StepBranch() {
   const { width } = useWindowDimensions();
   const narrow = width < 400;
-  const { branch, setBranch, branchList, language, goNext, goBack } = useKiosk();
+  const { branch, setBranch, branchList, language, goNext, goBack, persistSetup } = useKiosk();
   const copy = KIOSK_COPY[language];
   const [local, setLocal] = useState<BranchId | null>(branch);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setLocal(branch);
@@ -66,8 +67,17 @@ export function StepBranch() {
         />
         <GradientButton
           title={copy.common.continue}
-          disabled={!local || list.length === 0}
-          onPress={goNext}
+          disabled={!local || list.length === 0 || saving}
+          loading={saving}
+          onPress={async () => {
+            setSaving(true);
+            try {
+              await persistSetup();
+              goNext();
+            } finally {
+              setSaving(false);
+            }
+          }}
           flex={narrow ? undefined : 1.4}
           style={narrow ? styles.btnFull : undefined}
         />
