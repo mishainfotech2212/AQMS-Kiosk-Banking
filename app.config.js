@@ -1,7 +1,7 @@
 /* eslint-env node */
 /**
  * Loads `.env` at config time so EXPO_PUBLIC_* is available in extra → expo-constants.
- * Without this, process.env in the JS bundle is often empty and no API calls run (offline mode).
+ * EXPO_PUBLIC_API_KEY is sent on every request; EXPO_PUBLIC_API_BASE_URL overrides the default URL.
  */
 require('dotenv').config();
 
@@ -21,7 +21,7 @@ module.exports = {
     },
     extra: {
       ...(appJson.expo.extra ?? {}),
-      supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
+      apiKey: process.env.EXPO_PUBLIC_API_KEY ?? '',
       apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? '',
     },
   },

@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
-import { getApiBaseUrl, getSupabaseAnonKey } from '@/services/api/config';
+import { appLog } from '@/services/app-log';
+import { getApiBaseUrl, getApiKey } from '@/services/api/config';
 
 export class ApiError extends Error {
   constructor(
@@ -31,11 +32,10 @@ function withQuery(path: string, params?: Record<string, string | undefined>): s
 
 function buildDefaultHeaders(): Headers {
   const headers = new Headers();
-  const key = getSupabaseAnonKey();
+  const key = getApiKey();
   if (key) {
     headers.set('Authorization', `Bearer ${key}`);
     // Browser CORS: backend must allow `apikey` in Access-Control-Allow-Headers.
-    // Postman/Swagger skip CORS; web only sends Authorization (Bearer token is enough).
     if (Platform.OS !== 'web') {
       headers.set('apikey', key);
     }
@@ -57,16 +57,24 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     headers.set('Content-Type', 'application/json');
   }
 
-  if (__DEV__) {
-    // eslint-disable-next-line no-console
-    console.log('[api]', init.method ?? 'GET', pathWithQuery);
-  }
+  const method = init.method ?? 'GET';
+  appLog('api request', { method, url, body: json ?? null });
 
-  const res = await fetch(url, {
-    ...init,
-    headers,
-    body: json !== undefined ? JSON.stringify(json) : init.body,
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...init,
+      headers,
+      body: json !== undefined ? JSON.stringify(json) : init.body,
+    });
+  } catch (error) {
+    appLog('api network failure', {
+      method,
+      url,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    throw error;
+  }
 
   const text = await res.text();
   let data: unknown = null;
@@ -90,8 +98,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         msg = body.msg;
       }
     }
+    appLog('api error', { method, url, status: res.status, message: msg, body: data });
     throw new ApiError(msg, res.status, data);
   }
 
+  appLog('api response', { method, url, status: res.status, body: data });
   return data as T;
 }

@@ -1,6 +1,5 @@
-import { BRANCHES, SERVICE_GROUPS } from '@/constants/kiosk-theme';
 import { apiRequest } from '@/services/api/client';
-import { API_PATHS, buildTicketStatusUrl, isLiveApiEnabled } from '@/services/api/config';
+import { API_PATHS } from '@/services/api/config';
 import {
   mapBranchesFromValidate,
   mapErrorMessage,
@@ -8,7 +7,7 @@ import {
   mapOrganization,
   mapPriorityTypes,
   mapServicesTree,
-  isSupabaseSuccess,
+  isApiSuccess,
 } from '@/services/api/mappers';
 import type {
   ApiBranch,
@@ -19,49 +18,10 @@ import type {
   ServiceTreeNode,
 } from '@/services/api/types';
 
-function getFallbackBranches(): ApiBranch[] {
-  return BRANCHES.map((b) => ({ id: b.id, name: b.name }));
-}
-
-/** Flatten first level + items as fake tree for offline */
-function getFallbackServiceTree(): ServiceTreeNode[] {
-  return SERVICE_GROUPS.map((g) => ({
-    id: g.id,
-    name: g.title,
-    estimated_wait_minutes: 10,
-    children: g.items.map((name, i) => ({
-      id: `${g.id}-${i}`,
-      name,
-      estimated_wait_minutes: 10,
-      children: [],
-    })),
-  }));
-}
-
-function randomLocalTicket(): CreateTicketResult {
-  const num = `TKT${String(Math.floor(100000 + Math.random() * 900000))}`;
-  const statusUrl = buildTicketStatusUrl(num);
-  return {
-    ticketId: num,
-    ticketNumber: num,
-    ticketDate: new Date().toLocaleString('en-IN', {
-      day: 'numeric',
-      month: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: true,
-    }),
-    statusUrl,
-    qrCodeUrl: statusUrl,
-  };
-}
-
 export type ValidateKioskCodeResult = {
   ok: boolean;
   /** Stable reason for UI / i18n mapping */
-  reason?: 'invalid_code' | 'no_branches' | 'api_key' | 'error';
+  reason?: 'invalid_code' | 'no_branches' | 'error';
   message?: string;
   organization: KioskOrganization | null;
   branches: ApiBranch[];
@@ -73,22 +33,13 @@ export type ValidateKioskCodeResult = {
  */
 export async function apiValidateKioskCode(kioskCode: string): Promise<ValidateKioskCodeResult> {
   const code = kioskCode.trim();
-  if (!isLiveApiEnabled()) {
-    return {
-      ok: false,
-      reason: 'api_key',
-      message: 'API key not configured',
-      organization: null,
-      branches: [],
-    };
-  }
 
   const data = await apiRequest<unknown>(API_PATHS.validateKioskCode, {
     method: 'POST',
     json: { kiosk_code: code },
   });
 
-  if (!isSupabaseSuccess(data)) {
+  if (!isApiSuccess(data)) {
     return {
       ok: false,
       reason: 'invalid_code',
@@ -124,16 +75,12 @@ export async function apiValidateKioskCode(kioskCode: string): Promise<ValidateK
  * POST { "branch_id": "..." }
  */
 export async function apiGetServicesByBranch(branchId: string): Promise<ServiceTreeNode[]> {
-  if (!isLiveApiEnabled()) {
-    return getFallbackServiceTree();
-  }
-
   const data = await apiRequest<unknown>(API_PATHS.getServicesByBranch, {
     method: 'POST',
     json: { branch_id: branchId },
   });
 
-  if (!isSupabaseSuccess(data)) {
+  if (!isApiSuccess(data)) {
     return [];
   }
 
@@ -150,49 +97,6 @@ export async function apiGetPriorityTypesByBranch(
   branchId: string,
   serviceId?: string | null,
 ): Promise<ApiPriorityType[]> {
-  if (!isLiveApiEnabled()) {
-    // Offline demo: only show sample priorities when a service is selected.
-    if (!serviceId) return [];
-    return [
-      {
-        id: 'local-senior',
-        name: 'Senior Citizen',
-        code: 'SC',
-        description: 'Priority service for senior citizens',
-        icon: null,
-        color: null,
-        priority_level: 1,
-      },
-      {
-        id: 'local-vip',
-        name: 'VIP Customer',
-        code: 'VIP',
-        description: 'Priority access for VIP customers',
-        icon: null,
-        color: null,
-        priority_level: 2,
-      },
-      {
-        id: 'local-disabled',
-        name: 'Person with Disability',
-        code: 'PWD',
-        description: 'Accessible support for customers with disabilities',
-        icon: null,
-        color: null,
-        priority_level: 1,
-      },
-      {
-        id: 'local-pregnant',
-        name: 'Pregnant Women',
-        code: 'PW',
-        description: 'Priority assistance for pregnant customers',
-        icon: null,
-        color: null,
-        priority_level: 1,
-      },
-    ];
-  }
-
   const json: Record<string, string> = { branch_id: branchId };
   if (serviceId) json.service_id = serviceId;
 
@@ -201,7 +105,7 @@ export async function apiGetPriorityTypesByBranch(
     json,
   });
 
-  if (!isSupabaseSuccess(data)) {
+  if (!isApiSuccess(data)) {
     return [];
   }
 
@@ -212,10 +116,6 @@ export async function apiGetPriorityTypesByBranch(
  * Step 6 — generate-token
  */
 export async function apiGenerateToken(payload: GenerateTokenPayload): Promise<CreateTicketResult> {
-  if (!isLiveApiEnabled()) {
-    return randomLocalTicket();
-  }
-
   const data = await apiRequest<unknown>(API_PATHS.generateToken, {
     method: 'POST',
     json: payload,
@@ -226,5 +126,3 @@ export async function apiGenerateToken(payload: GenerateTokenPayload): Promise<C
 
   throw new Error(mapErrorMessage(data) ?? 'Failed to create ticket');
 }
-
-export { getFallbackBranches };

@@ -10,7 +10,7 @@ function isObj(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null;
 }
 
-export function isSupabaseSuccess(data: unknown): boolean {
+export function isApiSuccess(data: unknown): boolean {
   if (!isObj(data)) return false;
   return data.success === true;
 }

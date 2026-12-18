@@ -17,7 +17,6 @@ import { useKiosk } from '@/context/kiosk-context';
 import { KIOSK_COPY } from '@/constants/kiosk-i18n';
 import { KioskColors } from '@/constants/kiosk-theme';
 import { ApiError } from '@/services/api/client';
-import { isLiveApiEnabled } from '@/services/api/config';
 import { apiValidateKioskCode } from '@/services/api/kiosk-api';
 import {
   classifyKioskError,
@@ -51,20 +50,12 @@ export function StepWelcome() {
 
   const onContinue = async () => {
     setError(null);
-    if (!isLiveApiEnabled()) {
-      setError(copy.welcome.missingApiKey);
-      return;
-    }
     setLoading(true);
     try {
       const res = await apiValidateKioskCode(kioskId);
       if (!res.ok) {
         if (res.reason === 'no_branches') {
           setError(copy.welcome.noBranches);
-          return;
-        }
-        if (res.reason === 'api_key') {
-          setError(copy.welcome.missingApiKey);
           return;
         }
         const kind = classifyKioskError(null, res.message);

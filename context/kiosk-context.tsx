@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { BRANCHES } from '@/constants/kiosk-theme';
+import { appLog } from '@/services/app-log';
 import { loadKioskSetup, saveKioskSetup } from '@/services/kiosk-setup-storage';
 import type {
   ApiBranch,
@@ -134,15 +135,23 @@ export function KioskProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     void (async () => {
+      appLog('setup load start');
       const saved = await loadKioskSetup();
       if (!active) return;
       if (saved) {
+        appLog('setup restored', {
+          kioskId: saved.kioskId,
+          branchId: saved.branchId,
+          branches: saved.branchList.length,
+        });
         setKioskId(saved.kioskId);
         setOrganization(saved.organization);
         setBranchList(saved.branchList);
         setBranch(saved.branchId);
         setStepState(3);
         setHasSavedSetup(true);
+      } else {
+        appLog('setup empty, starting at kiosk code');
       }
       setSetupHydrated(true);
     })();
@@ -178,6 +187,7 @@ export function KioskProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resetFlow = useCallback(() => {
+    appLog('reset flow', { keepSetup: hasSavedSetup, nextStep: hasSavedSetup ? 3 : 1 });
     setStepState(hasSavedSetup ? 3 : 1);
     if (!hasSavedSetup) {
       setKioskId(INITIAL.kioskId);
@@ -213,14 +223,29 @@ export function KioskProvider({ children }: { children: React.ReactNode }) {
       branchList,
       branchId: branch,
     });
+    appLog('setup saved', { kioskId: kioskId.trim(), branchId: branch, branches: branchList.length });
     setHasSavedSetup(true);
   }, [branch, branchList, kioskId, organization]);
 
-  const setStep = useCallback((n: number) => setStepState(n), []);
+  const setStep = useCallback((n: number) => {
+    appLog('set step', { step: n });
+    setStepState(n);
+  }, []);
 
-  const goNext = useCallback(() => setStepState((s) => Math.min(s + 1, 9)), []);
+  const goNext = useCallback(() => {
+    setStepState((s) => {
+      const next = Math.min(s + 1, 9);
+      appLog('next step', { from: s, to: next });
+      return next;
+    });
+  }, []);
   const goBack = useCallback(
-    () => setStepState((s) => Math.max(s - 1, hasSavedSetup ? 3 : 1)),
+    () =>
+      setStepState((s) => {
+        const next = Math.max(s - 1, hasSavedSetup ? 3 : 1);
+        appLog('back step', { from: s, to: next });
+        return next;
+      }),
     [hasSavedSetup],
   );
 

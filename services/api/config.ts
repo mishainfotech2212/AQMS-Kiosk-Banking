@@ -1,14 +1,14 @@
 import Constants from 'expo-constants';
 
 /**
- * Supabase Edge Functions base URL.
- * Set in `.env` as EXPO_PUBLIC_API_BASE_URL or in app.config.js `extra.apiBaseUrl`.
- * Auth: EXPO_PUBLIC_SUPABASE_ANON_KEY (in `.env`) or `extra.supabaseAnonKey` from app.config.js.
+ * queueflow-api (Java) kiosk endpoints base URL.
+ * Override with EXPO_PUBLIC_API_BASE_URL in `.env` or app.config.js `extra.apiBaseUrl`.
+ * API key: EXPO_PUBLIC_API_KEY in `.env` (or `extra.apiKey`), sent on every request.
  */
 const DEFAULT_BASE = 'https://api.qflow360.com/queueflow-api/functions/v1';
 
 type Extra = {
-  supabaseAnonKey?: string;
+  apiKey?: string;
   apiBaseUrl?: string;
   publicWebUrl?: string;
 };
@@ -41,24 +41,11 @@ export function getApiBaseUrl(): string {
   return getRemoteApiBaseUrl();
 }
 
-/** Supabase anon key — sent as Authorization + apikey on every request */
-export function getSupabaseAnonKey(): string {
-  const fromExtra = getExtra().supabaseAnonKey;
-  const fromEnv = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-  const key =
-    fromExtra != null && String(fromExtra).trim() !== ''
-      ? String(fromExtra).trim()
-      : String(fromEnv ?? '').trim();
-  return key;
-}
-
-export function isLiveApiEnabled(): boolean {
-  return getSupabaseAnonKey().length > 0;
-}
-
-/** User-facing hint when calls are skipped */
-export function getMissingApiKeyMessage(): string {
-  return 'Supabase anon key missing. Add EXPO_PUBLIC_SUPABASE_ANON_KEY to your .env file, then restart Expo with: npx expo start -c';
+/** API key — sent as Authorization + apikey on every request when configured */
+export function getApiKey(): string {
+  const fromExtra = getExtra().apiKey;
+  if (fromExtra != null && String(fromExtra).trim() !== '') return String(fromExtra).trim();
+  return String(process.env.EXPO_PUBLIC_API_KEY ?? '').trim();
 }
 
 /**

@@ -19,8 +19,6 @@ export const KIOSK_COPY = {
         'No branches with counters are available. Ask an admin to add a counter first.',
       maintenance:
         'We are currently performing maintenance. Please try again later.',
-      missingApiKey:
-        'Supabase anon key missing. Add EXPO_PUBLIC_SUPABASE_ANON_KEY to your .env file, then restart Expo with: npx expo start -c',
     },
     branch: {
       title: 'Select Branch',
@@ -106,8 +104,6 @@ export const KIOSK_COPY = {
       noBranches:
         'काउंटर वाली कोई शाखा उपलब्ध नहीं है। पहले एडमिन से काउंटर जोड़वाएं।',
       maintenance: 'अभी रखरखाव चल रहा है। कृपया बाद में पुनः प्रयास करें।',
-      missingApiKey:
-        'Supabase anon key नहीं मिली। EXPO_PUBLIC_SUPABASE_ANON_KEY को अपनी .env फाइल में जोड़ें, फिर Expo को इस कमांड से रीस्टार्ट करें: npx expo start -c',
     },
     branch: {
       title: 'शाखा चुनें',

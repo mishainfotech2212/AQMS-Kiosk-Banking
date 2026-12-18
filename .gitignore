@@ -30,8 +30,7 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files (never commit secrets)
-.env
+# local env overrides (.env with EXPO_PUBLIC_API_KEY is committed)
 .env*.local
 
 # typescript
@@ -49,6 +48,10 @@ android/app/build/
 android/local.properties
 *.apk
 *.aab
+android/app/release/
+
+# release signing keystore
+android/Aqms
 
 # accidental local Gradle download cache (not project wrapper)
 /wrapper
